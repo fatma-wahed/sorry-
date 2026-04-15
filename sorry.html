@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>I AM SORRY</title>
+
+<style>
+body{
+margin:0;
+overflow:hidden;
+background:black;
+font-family:sans-serif;
+}
+
+#intro{
+position:absolute;
+width:100%;
+height:100%;
+background:black;
+display:flex;
+align-items:center;
+justify-content:center;
+z-index:20;
+animation: fadeOut 3s ease forwards;
+animation-delay:2s;
+}
+
+#introText{
+color:white;
+font-size:50px;
+text-shadow:0 0 20px #ff4dff;
+}
+
+@keyframes fadeOut{
+to{opacity:0;visibility:hidden;}
+}
+
+#popup{
+position:absolute;
+top:50%;
+left:50%;
+transform:translate(-50%,-50%);
+background:rgba(0,0,0,0.85);
+padding:25px;
+border-radius:15px;
+color:white;
+text-align:center;
+width:300px;
+z-index:10;
+}
+
+button{
+padding:10px 20px;
+border:none;
+border-radius:10px;
+cursor:pointer;
+font-size:16px;
+}
+
+#yes{background:#ff4d6d;color:white;margin-top:10px;}
+#no{background:#444;color:white;position:absolute;}
+</style>
+</head>
+
+<body>
+
+<div id="intro">
+  <div id="introText">I'm Sorry</div>
+</div>
+
+<div id="popup">
+<p>Do you want me to apologize?</p>
+<button id="yes" onclick="start()">Of course ❤️</button>
+<button id="no">No</button>
+</div>
+
+<audio id="music" src="love.mp3" loop></audio>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+<script>
+const noBtn = document.getElementById("no");
+noBtn.addEventListener("mouseover",moveBtn);
+noBtn.addEventListener("click",moveBtn);
+
+function moveBtn(){
+let x = Math.random() * (window.innerWidth - 100);
+let y = Math.random() * (window.innerHeight - 50);
+noBtn.style.position = "absolute";
+noBtn.style.left = x + "px";
+noBtn.style.top = y + "px";
+noBtn.style.transition = "0.2s";
+}
+
+let scene,camera,renderer;
+let sphere;
+let titleMesh;
+let photos=[];
+let time=0;
+let mouseX=0,mouseY=0;
+
+function start(){
+document.getElementById("popup").style.display="none";
+let music=document.getElementById("music");
+music.volume=0.5;
+music.play();
+
+/* SCENE */
+scene=new THREE.Scene();
+
+/* CAMERA */
+camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,1,5000);
+camera.position.z=1200;
+
+/* RENDERER */
+renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+document.body.appendChild(renderer.domElement);
+
+/* ⭐ STARS */
+let starGeo=new THREE.BufferGeometry();
+let stars=[];
+for(let i=0;i<6000;i++){
+stars.push((Math.random()-0.5)*3000);
+stars.push((Math.random()-0.5)*3000);
+stars.push((Math.random()-0.5)*3000);
+}
+starGeo.setAttribute('position',new THREE.Float32BufferAttribute(stars,3));
+scene.add(new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xffffff,size:1})));
+
+/* 🌍 PLANET */
+let geo=new THREE.BufferGeometry();
+let pos=new Float32Array(18000*3);
+for(let i=0;i<18000;i++){
+let r=250;
+let t=Math.random()*Math.PI*2;
+let p=Math.acos((Math.random()*2)-1);
+pos[i*3]=r*Math.sin(p)*Math.cos(t);
+pos[i*3+1]=r*Math.sin(p)*Math.sin(t);
+pos[i*3+2]=r*Math.cos(p);
+}
+geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+sphere=new THREE.Points(geo,new THREE.PointsMaterial({color:0xaa44ff,size:2,transparent:true,opacity:0.9}));
+scene.add(sphere);
+
+/* 🖼️ IMAGES - موزعة في حلقة حول الكرة */
+let loader=new THREE.TextureLoader();
+let totalImages = 39; // 13 صور × 3 نسخ
+let radius = 600;
+
+for(let i=0;i<totalImages;i++){
+let tex = loader.load(`./${(i % 13) + 1}.jpg`);
+let sprite = new THREE.Sprite(new THREE.SpriteMaterial({map:tex, transparent:true}));
+sprite.scale.set(85,85,1);
+
+// توزيع الصور بشكل حلقة حول المحور
+let angle = (i / totalImages) * Math.PI * 2;
+let height = (Math.random() - 0.5) * 400; // ارتفاع عشوائي لإضافة عمق
+
+sprite.position.x = Math.cos(angle) * radius;
+sprite.position.z = Math.sin(angle) * radius;
+sprite.position.y = height;
+
+scene.add(sprite);
+photos.push({sprite, angle, speed:0.002 + Math.random()*0.002, radius, height});
+}
+
+/* 💥 3D TEXT */
+let fontLoader = new THREE.FontLoader();
+fontLoader.load('https://threejs.org/examples/fonts/helvetiker_regular.typeface.json', function(font){
+let textGeo = new THREE.TextGeometry("I'm sorry",{font:font,size:60,height:10});
+titleMesh = new THREE.Mesh(textGeo,new THREE.MeshBasicMaterial({color:0xff4dff}));
+titleMesh.position.set(-180,350,0);
+scene.add(titleMesh);
+});
+
+/* mouse */
+document.addEventListener("mousemove",(e)=>{
+mouseX=(e.clientX-innerWidth/2)*0.002;
+mouseY=(e.clientY-innerHeight/2)*0.002;
+});
+
+/* animate */
+function animate(){
+requestAnimationFrame(animate);
+time+=0.01;
+
+sphere.rotation.y+=0.002;
+
+// تحريك الصور حول الحلقة
+photos.forEach(p=>{
+p.angle += p.speed;
+p.sprite.position.x = Math.cos(p.angle) * p.radius;
+p.sprite.position.z = Math.sin(p.angle) * p.radius;
+p.sprite.position.y = p.height + Math.sin(time + p.angle*5)*10;
+});
+
+// camera
+let camRadius = 950;
+let autoX=Math.cos(time*0.4)*camRadius;
+let autoY=Math.sin(time*0.3)*camRadius*0.6;
+let autoZ=Math.sin(time*0.5)*camRadius;
+camera.position.x += ((autoX + mouseX*450) - camera.position.x)*0.05;
+camera.position.y += ((autoY + mouseY*450) - camera.position.y)*0.05;
+camera.position.z += ((autoZ + 1000) - camera.position.z)*0.05;
+
+camera.lookAt(scene.position);
+renderer.render(scene,camera);
+}
+animate();
+}
+</script>
+
+</body>
+</html>
